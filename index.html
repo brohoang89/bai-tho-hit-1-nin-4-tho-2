@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bài thở 1-4-2 (Giọng AI)</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; text-align: center; padding: 20px; background-color: #f0f2f5; color: #333; }
+  h2 { color: #2c3e50; margin-bottom: 5px;}
+  
+  /* Khung nhập liệu */
+  .control-group { margin: 15px 0; }
+  input { padding: 10px; width: 80px; text-align: center; font-size: 20px; border-radius: 8px; border: 1px solid #ccc; outline: none; }
+  input:focus { border-color: #007bff; box-shadow: 0 0 5px rgba(0,123,255,0.3); }
+  label { font-size: 16px; display: block; margin-bottom: 5px; color: #666; }
+
+  /* Nút bấm */
+  .btn-container { margin-top: 30px; }
+  button { padding: 15px 30px; margin: 10px; cursor: pointer; font-size: 18px; border-radius: 50px; border: none; color: white; transition: transform 0.1s; font-weight: bold; }
+  button.start { background: linear-gradient(135deg, #007bff, #0056b3); box-shadow: 0 4px 15px rgba(0,123,255,0.4); }
+  button.stop { background: linear-gradient(135deg, #dc3545, #a71d2a); box-shadow: 0 4px 15px rgba(220,53,69,0.4); }
+  button:active { transform: scale(0.95); }
+
+  /* Hiển thị số */
+  #status { font-size: 32px; margin-top: 30px; font-weight: bold; color: #444; height: 50px; }
+  #counter { font-size: 120px; line-height: 1; color: #007bff; margin: 10px 0; font-weight: 800; }
+  
+  .ratio-info { background: #e9ecef; padding: 10px 20px; display: inline-block; border-radius: 20px; margin-bottom: 20px; font-weight: 500; color: #555; }
+  .tutorial { font-size: 14px; color: #888; margin-top: 40px; font-style: italic;}
+</style>
+</head>
+<body>
+
+<h2>Bài thở Khí Công 1 - 4 - 2</h2>
+<div class="ratio-info">Tỷ lệ: Hít (1) - Nín (4) - Thở (2)</div>
+
+<div class="control-group">
+    <label>Thời gian Hít vào (giây)</label>
+    <input id="inhale" type="number" value="4" min="1">
+</div>
+
+<div class="control-group">
+    <label>Tổng thời gian tập (phút)</label>
+    <input id="minutes" type="number" value="10" min="1">
+</div>
+
+<div id="status">Sẵn sàng</div>
+<div id="counter">--</div>
+
+<div class="btn-container">
+    <button class="start" onclick="start()">BẮT ĐẦU</button>
+    <button class="stop" onclick="stop()">DỪNG</button>
+</div>
+
+<p class="tutorial">Yêu cầu: Thư mục <b>sounds</b> phải có file: hit.mp3, nin.mp3, tho.mp3 và các số.</p>
+
+<audio id="audioPlayer"></audio>
+
+<script>
+let timer = null;       
+let currentCount = 1;   // Bắt đầu đếm từ 1
+let phaseIndex = 0;     // 0: Hít, 1: Nín, 2: Thở
+let phaseLimit = 0;     
+let endTime = 0;
+
+// Cấu hình 3 pha (Hít - Nín - Thở)
+// 'name' phải trùng với tên file mp3 (hit.mp3, nin.mp3...)
+const phases = [
+    { name: "hit", label: "Hít vào", ratio: 1 },
+    { name: "nin", label: "Nín thở", ratio: 4 },
+    { name: "tho", label: "Thở ra", ratio: 2 }
+];
+
+const audioPlayer = document.getElementById('audioPlayer');
+
+// Hàm phát file âm thanh
+function playSound(filename) {
+    const path = `sounds/${filename}.mp3`;
+    audioPlayer.src = path;
+    audioPlayer.playbackRate = 1.0; 
+    
+    audioPlayer.play().catch(e => {
+        console.log("Không phát được file (thiếu file hoặc chưa tương tác): " + filename);
+    });
+}
+
+function updateDisplay(text, countDisplay) {
+  document.getElementById("status").innerText = text;
+  document.getElementById("counter").innerText = countDisplay;
+  
+  // Đổi màu chữ cho sinh động
+  const counterEl = document.getElementById("counter");
+  if (text.includes("Hít")) counterEl.style.color = "#28a745";      // Xanh lá
+  else if (text.includes("Nín")) counterEl.style.color = "#ffc107"; // Vàng cam
+  else if (text.includes("Thở")) counterEl.style.color = "#007bff"; // Xanh dương
+  else counterEl.style.color = "#333";
+}
+
+function tick() {
+  // 1. Kiểm tra hết giờ
+  if (Date.now() >= endTime) {
+    stop();
+    playSound("xong");
+    updateDisplay("Hoàn thành", "OK");
+    return;
+  }
+
+  const currentPhaseConfig = phases[phaseIndex];
+
+  // 2. Logic phát âm thanh (Liền mạch)
+  if (currentCount === 1) {
+    // Giây thứ 1: Đọc tên lệnh (hit.mp3 / nin.mp3 / tho.mp3)
+    playSound(currentPhaseConfig.name); 
+    updateDisplay(currentPhaseConfig.label, currentPhaseConfig.name.toUpperCase());
+  } else {
+    // Giây thứ 2 trở đi: Đọc số (2.mp3, 3.mp3...)
+    // File 21.mp3 của bạn đã chứa âm thanh "Hai mốt" nên chỉ cần gọi số 21
+    playSound(currentCount); 
+    updateDisplay(currentPhaseConfig.label, currentCount);
+  }
+
+  // 3. Tăng số đếm
+  currentCount++;
+
+  // 4. Kiểm tra chuyển pha
+  if (currentCount > phaseLimit) {
+    switchPhase();
+  }
+}
+
+function switchPhase() {
+  // Chuyển vòng tròn: 0 -> 1 -> 2 -> 0...
+  phaseIndex = (phaseIndex + 1) % 3;
+  
+  // Reset về 1 để nhịp đầu tiên của pha mới là đọc lệnh
+  currentCount = 1; 
+
+  // Tính thời gian cho pha mới
+  const baseTime = parseInt(document.getElementById("inhale").value);
+  phaseLimit = baseTime * phases[phaseIndex].ratio;
+}
+
+function start() {
+  if (timer) return; 
+
+  const minutes = parseInt(document.getElementById("minutes").value);
+  endTime = Date.now() + minutes * 60 * 1000;
+  
+  // Reset trạng thái ban đầu
+  phaseIndex = 0; 
+  currentCount = 1; 
+  
+  const baseTime = parseInt(document.getElementById("inhale").value);
+  phaseLimit = baseTime * phases[0].ratio;
+
+  // Hack: Phát âm thanh rỗng để kích hoạt AudioContext trên Mobile
+  audioPlayer.src = "";
+  audioPlayer.play().catch(() => {});
+
+  tick();
+  timer = setInterval(tick, 1000);
+}
+
+function stop() {
+  clearInterval(timer);
+  timer = null;
+  audioPlayer.pause();
+  updateDisplay("Đã dừng", "--");
+}
+</script>
+
+</body>
+</html>
